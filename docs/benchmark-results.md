@@ -9,6 +9,14 @@ Cara mengisi: jalankan tiap perintah di dalam Ubuntu PRoot, tempel hasilnya di
 kolom yang sesuai, lalu isi kolom "Catatan" dengan observasi (mis. ada swap
 terpakai, ada thermal throttling, dsb).
 
+**§1–§3 di bawah ini bisa dijalankan otomatis** lewat `scripts/benchmark_m0.sh`
+(lihat `scripts/README.md`) — jalankan di tablet, di dalam Ubuntu PRoot, lalu
+salin angkanya ke sini. Script ini belum pernah dijalankan end-to-end di
+device nyata (baru dicek sintaks + ketersediaan tool di sandbox pengembangan,
+bukan di ARM64/Kirin 810) — kalau ada langkah yang gagal di tablet, perbaiki
+scriptnya dan catat perubahannya. §4 dan §5 tetap manual, lihat catatan di
+tiap bagian.
+
 ## 1. Baseline `free -h` setelah reboot bersih
 
 Kondisi: tablet baru di-reboot, belum ada Termux session lama, belum ada app
@@ -43,6 +51,11 @@ Perintah: `ps aux --sort=-%mem` sambil `llama-server` berjalan.
 | 2048 | | |
 
 ## 4. RSS gabungan — semua service jalan bersamaan
+
+**Belum bisa diisi** — Python Agent, Android Bridge, dan layer SQLite belum
+dibangun (rencana M1–M3 di `docs/PRD.md` §17). Isi bagian ini setelah
+komponen-komponen itu ada, dengan menjalankan varian gabungan dari
+`scripts/benchmark_m0.sh` yang menyalakan semuanya sekaligus.
 
 Python Agent + Android Bridge + SQLite + llama-server berjalan bersamaan.
 
