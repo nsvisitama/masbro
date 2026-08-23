@@ -113,17 +113,27 @@ else
   SERVER_PID=$!
   echo "llama-server started (pid ${SERVER_PID}), waiting for it to become ready..."
 
+  # NOTE: curl exits 0 on ANY completed HTTP response, including 503 — a
+  # bare `curl -s -o /dev/null ... && ready` treats "still loading" the same
+  # as "ready" and was confirmed to cause a false-ready detection on this
+  # device (RSS/inference measured while the model was still mid-load).
+  # Check the actual HTTP status code instead: llama-server's /health
+  # returns 503 ("Loading model") while loading and 200 once ready.
   READY=0
-  for _ in $(seq 1 60); do
-    if curl -s -o /dev/null "http://${SERVER_HOST}:${SERVER_PORT}/health"; then
+  for i in $(seq 1 90); do
+    HTTP_CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://${SERVER_HOST}:${SERVER_PORT}/health" 2>/dev/null)
+    if [ "${HTTP_CODE}" = "200" ]; then
       READY=1
       break
+    fi
+    if [ $((i % 10)) -eq 0 ]; then
+      echo "  still waiting (last /health status: ${HTTP_CODE:-no response}, ${i}s elapsed)..."
     fi
     sleep 1
   done
 
   if [ "${READY}" -ne 1 ]; then
-    echo "ERROR: server did not become ready within 60s. Log:"
+    echo "ERROR: server did not report ready (HTTP 200 on /health) within 90s. Log:"
     cat /tmp/llama-server.log
     kill "${SERVER_PID}" 2>/dev/null
     exit 1
@@ -155,6 +165,11 @@ else
        "can confirm inference actually produced text and didn't fail silently:"
   cat /tmp/llama-completion.json
   echo ""
+  if grep -q '"error"' /tmp/llama-completion.json 2>/dev/null; then
+    echo "WARNING: response contains an error — the RSS/latency numbers from" \
+         "this run are NOT valid inference measurements. Re-run once the" \
+         "root cause (e.g. server not actually ready) is fixed."
+  fi
 
   echo "--- RSS during/right-after inference ---"
   ps -o pid,rss,cmd -p "${SERVER_PID}"

@@ -46,16 +46,19 @@ Swap:          2.2Gi       1.8Gi       405Mi
 
 Perintah: `ps aux --sort=-%mem` sambil `llama-server` berjalan.
 
-> **Percobaan 1 (belum valid, jangan jadi acuan Go/No-Go):** run pertama
-> mengukur RSS via `ps` hanya ~26 MB (jauh di bawah estimasi PRD ~600–750MB),
-> dan `free -h` sebelum/sesudah server jalan + inference nyaris tidak
-> berubah (`used`/`available` tetap sama, `buff/cache` cuma naik ~100MB).
-> Ini janggal — kemungkinan `ps` RSS under-report untuk proses mmap-heavy di
-> bawah PRoot, atau model belum sepenuhnya ter-*page-in* saat diukur. Script
-> sudah diperbarui untuk cross-check via `/proc/<pid>/status` +
-> `smaps_rollup`, dan mencetak isi respons `/completion` supaya kelihatan
-> apakah inference-nya benar-benar jalan. **Ulangi run dengan script yang
-> sudah diperbaiki sebelum mengisi tabel di bawah ini.**
+> **Percobaan 1 & 2 (belum valid, jangan jadi acuan Go/No-Go):** kedua run
+> mengukur RSS via `ps`/`smaps_rollup` hanya ~26–50 MB (jauh di bawah
+> estimasi PRD ~600–750MB), dan `free -h` sebelum/sesudah nyaris tidak
+> berubah. **Akar masalahnya ditemukan di percobaan 2:** respons
+> `/completion` berisi `{"error":{"message":"Loading model",...,"code":503}}`
+> — server belum selesai memuat model saat diukur. Bug-nya ada di
+> script: health-check lama cuma mengecek exit code `curl` (yang selalu 0
+> untuk respons apa pun, termasuk HTTP 503), jadi script menganggap server
+> "ready" padahal masih loading. Sudah diperbaiki untuk mengecek HTTP status
+> code 200 secara eksplisit sebelum lanjut, dan script sekarang menandai
+> dengan WARNING kalau respons `/completion` masih berisi error. **Ulangi
+> run dengan script yang sudah diperbaiki sebelum mengisi tabel di bawah
+> ini.**
 
 | Kondisi | RSS (MB) | Catatan |
 |---|---|---|
