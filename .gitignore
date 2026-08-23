@@ -11,4 +11,16 @@
 *.sig
 
 pkg/
-src/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# runtime artifacts — not source, shouldn't be committed
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

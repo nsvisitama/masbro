@@ -125,18 +125,24 @@ voice assistant: **satu respons 128-token makan waktu ~45 detik.**
 
 ## 4. RSS gabungan — semua service jalan bersamaan
 
-**Belum bisa diisi** — Python Agent, Android Bridge, dan layer SQLite belum
-dibangun (rencana M1–M3 di `docs/PRD.md` §17). Isi bagian ini setelah
-komponen-komponen itu ada, dengan menjalankan varian gabungan dari
-`scripts/benchmark_m0.sh` yang menyalakan semuanya sekaligus.
+**M1–M3 sekarang ada di `src/tablet_ai/` + `termux_bridge/`** — siap diukur.
+Jalankan `scripts/benchmark_stack.sh` (lihat komentar di kepala file untuk
+prasyarat: Android Bridge harus sudah jalan duluan di sesi Termux terpisah,
+lihat `termux_bridge/README.md`). Kode ini sudah lolos 37 unit test
+(`pytest tests/`) dan smoke test manual di sandbox x86_64 (endpoint
+health/apps/server/device/status/command/database semuanya merespons benar,
+termasuk DEGRADED mode saat bridge tidak terjangkau) — **tapi belum pernah
+dijalankan di device ARM64/EMUI sebenarnya**, sama seperti catatan di
+`scripts/benchmark_m0.sh`.
 
-Python Agent + Android Bridge + SQLite + llama-server berjalan bersamaan.
+**Catatan penting:** SQLite di sini memakai modul `sqlite3` bawaan Python
+(bukan proses server terpisah) — overhead-nya sudah termasuk di dalam RSS
+Python Agent, jadi tabel di bawah tidak punya baris SQLite tersendiri.
 
 | Komponen | RSS (MB) |
 |---|---|
-| Python Agent | |
-| Android Bridge | |
-| SQLite (proses/overhead) | |
+| Python Agent (termasuk SQLite embedded) | |
+| Android Bridge (di Termux, best-effort — lihat catatan di script) | |
 | llama-server (idle-loaded) | |
 | **Total RSS** | |
 
