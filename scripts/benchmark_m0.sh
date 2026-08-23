@@ -87,9 +87,15 @@ ls -lh "${MODEL_PATH}"
 hr "4. Inference latency (tok/s) — §3 of benchmark-results.md"
 BENCH_BIN="${LLAMA_DIR}/build/bin/llama-bench"
 if [ -x "${BENCH_BIN}" ]; then
-  for CTX in 1024 2048; do
-    echo "--- context ${CTX} ---"
-    "${BENCH_BIN}" -m "${MODEL_PATH}" -t "${THREADS}" -c "${CTX}" -p 512 -n 128
+  # NOTE: newer llama-bench builds dropped -c/--ctx-size as a test parameter.
+  # -d/--n-depth simulates a KV-cache already filled to N tokens before the
+  # timed prompt/gen run — used here as the closest available proxy for
+  # "how fast is the model once context has filled to ~1024 / ~2048 tokens".
+  # This is not identical to a hard --ctx-size cap; note that in
+  # docs/benchmark-results.md when recording these numbers.
+  for DEPTH in 1024 2048; do
+    echo "--- n-depth ${DEPTH} (proxy for context ~${DEPTH}) ---"
+    "${BENCH_BIN}" -m "${MODEL_PATH}" -t "${THREADS}" -d "${DEPTH}" -p 512 -n 128
   done
 else
   echo "WARNING: llama-bench not found at ${BENCH_BIN} — skipping §3." \
@@ -126,6 +132,16 @@ else
   echo "--- RSS idle-loaded (ps aux --sort=-%mem, top of list + server PID) ---"
   ps aux --sort=-%mem | head -n 5
   ps -o pid,rss,cmd -p "${SERVER_PID}"
+  echo "--- cross-check via /proc/${SERVER_PID}/status and smaps_rollup ---"
+  echo "(ps RSS can under-report for mmap-heavy processes, especially under" \
+       "PRoot — cross-check against these before trusting a low number)"
+  grep -E "Vm(RSS|Size|HWM|Data)" "/proc/${SERVER_PID}/status" 2>/dev/null \
+    || echo "  (could not read /proc/${SERVER_PID}/status)"
+  if [ -r "/proc/${SERVER_PID}/smaps_rollup" ]; then
+    grep -E "^(Rss|Pss):" "/proc/${SERVER_PID}/smaps_rollup"
+  else
+    echo "  (smaps_rollup not readable — kernel/permission may not support it here)"
+  fi
 
   echo "--- free -h while idle-loaded ---"
   free -h
@@ -135,10 +151,18 @@ else
     -H "Content-Type: application/json" \
     -d '{"prompt": "Jelaskan singkat apa itu RAM pada tablet Android.", "n_predict": 128}' \
     -o /tmp/llama-completion.json
-  echo "response saved to /tmp/llama-completion.json"
+  echo "response saved to /tmp/llama-completion.json — printing it below so we" \
+       "can confirm inference actually produced text and didn't fail silently:"
+  cat /tmp/llama-completion.json
+  echo ""
 
   echo "--- RSS during/right-after inference ---"
   ps -o pid,rss,cmd -p "${SERVER_PID}"
+  grep -E "Vm(RSS|Size|HWM|Data)" "/proc/${SERVER_PID}/status" 2>/dev/null \
+    || echo "  (could not read /proc/${SERVER_PID}/status)"
+  if [ -r "/proc/${SERVER_PID}/smaps_rollup" ]; then
+    grep -E "^(Rss|Pss):" "/proc/${SERVER_PID}/smaps_rollup"
+  fi
 
   echo "--- free -h after inference (check for swap growth) ---"
   free -h

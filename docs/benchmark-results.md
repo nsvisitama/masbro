@@ -46,6 +46,17 @@ Swap:          2.2Gi       1.8Gi       405Mi
 
 Perintah: `ps aux --sort=-%mem` sambil `llama-server` berjalan.
 
+> **Percobaan 1 (belum valid, jangan jadi acuan Go/No-Go):** run pertama
+> mengukur RSS via `ps` hanya ~26 MB (jauh di bawah estimasi PRD ~600–750MB),
+> dan `free -h` sebelum/sesudah server jalan + inference nyaris tidak
+> berubah (`used`/`available` tetap sama, `buff/cache` cuma naik ~100MB).
+> Ini janggal — kemungkinan `ps` RSS under-report untuk proses mmap-heavy di
+> bawah PRoot, atau model belum sepenuhnya ter-*page-in* saat diukur. Script
+> sudah diperbarui untuk cross-check via `/proc/<pid>/status` +
+> `smaps_rollup`, dan mencetak isi respons `/completion` supaya kelihatan
+> apakah inference-nya benar-benar jalan. **Ulangi run dengan script yang
+> sudah diperbaiki sebelum mengisi tabel di bawah ini.**
+
 | Kondisi | RSS (MB) | Catatan |
 |---|---|---|
 | Idle-loaded (model dimuat, tidak ada request) | | |
@@ -53,7 +64,15 @@ Perintah: `ps aux --sort=-%mem` sambil `llama-server` berjalan.
 
 ## 3. Latency inference (token/detik)
 
-| Context window | Tokens/detik | Catatan |
+> **Catatan:** build `llama-bench` di device ini tidak punya flag
+> `-c`/`--ctx-size` (dihapus di versi llama.cpp yang lebih baru). Script
+> sekarang pakai `-d`/`--n-depth` sebagai proxy — mensimulasikan KV-cache
+> yang sudah terisi N token sebelum prompt/gen yang diukur, bukan hard cap
+> context. Catat ini di kolom "Catatan" saat mengisi tabel, karena artinya
+> bukan pengukuran "context window 1024/2048" yang benar-benar identik
+> dengan makna di §21 PRD.
+
+| Context window (n-depth proxy) | Tokens/detik | Catatan |
 |---|---|---|
 | 1024 | | |
 | 2048 | | |
