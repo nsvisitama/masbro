@@ -22,17 +22,25 @@ tiap bagian.
 Kondisi: tablet baru di-reboot, belum ada Termux session lama, belum ada app
 lain dibuka.
 
+> **Catatan:** angka di bawah ini diambil dari sesi yang sedang berjalan
+> (bukan langsung setelah reboot bersih — belum dikonfirmasi berapa lama
+> uptime/berapa banyak app lain terbuka saat itu). Dipakai sebagai baseline
+> sementara. **Ulangi pengukuran ini persis setelah reboot bersih** (tanpa
+> app lain, Termux session baru) sebelum keputusan Go/No-Go final di §6.
+
 ```
 $ free -h
-(tempel output di sini)
+               total        used        free      shared  buff/cache   available
+Mem:           3.7Gi       2.4Gi       246Mi        18Mi       1.3Gi       1.3Gi
+Swap:          2.2Gi       1.8Gi       405Mi
 ```
 
 | Metric | Nilai |
 |---|---|
-| RAM total (terlihat di PRoot) | |
-| Used (idle, sebelum stack apa pun jalan) | |
-| Available | |
-| Swap total / used | |
+| RAM total (terlihat di PRoot) | 3.7 Gi |
+| Used (idle, sebelum stack apa pun jalan) | 2.4 Gi |
+| Available | 1.3 Gi |
+| Swap total / used | 2.2 Gi / 1.8 Gi |
 
 ## 2. RSS Qwen2.5-0.5B-Instruct Q4_K_M
 
