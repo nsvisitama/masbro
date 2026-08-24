@@ -1,0 +1,23 @@
+{
+  "brave": {
+    "package": "com.brave.browser",
+    "display_name": "Brave",
+    "capabilities": ["open", "search", "open_url"]
+  },
+  "youtube": {
+    "package": "com.google.android.youtube",
+    "display_name": "YouTube",
+    "capabilities": ["open", "open_url"]
+  },
+  "maps": {
+    "package": "com.google.android.apps.maps",
+    "display_name": "Google Maps",
+    "capabilities": ["open", "search_location", "navigate"]
+  },
+  "file_manager": {
+    "package": "com.android.documentsui",
+    "display_name": "File Manager",
+    "capabilities": ["open"],
+    "_note": "System file manager package varies by OEM/EMUI build — verify on-device and override here if com.android.documentsui isn't the right one for this tablet."
+  }
+}
